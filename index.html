@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+
+<link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+<style>
+        /* Basic reset and font application */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f4f4; /* A light background to see the chat button */
+        }
+
+        /* --- New Modal Styling --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: none; /* Hidden by default */
+            justify-content: center;
+            align-items: center;
+            z-index: 1010; /* Above navbar (100) and chat (999-1000) */
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .auth-modal {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            width: 350px;
+            max-width: 90vw;
+            position: relative;
+            transform: scale(0.9);
+            opacity: 0;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+
+        .modal-overlay.active .auth-modal {
+            transform: scale(1);
+            opacity: 1;
+        }
+        
+        .auth-modal h3 {
+            font-size: 1.8rem;
+            color: #333;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .auth-modal .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 24px;
+            color: #888;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .auth-modal .close-btn:hover {
+            color: #333;
+        }
+
+        .auth-form label {
+            display: block;
+            font-size: 14px;
+            color: #555;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .auth-form input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-family: 'Inter', sans-serif;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .auth-form input:focus {
+            border-color: var(--primary-color); /* Using your primary color from style.css */
+        }
+
+        .auth-form button[type="submit"] {
+            width: 100%;
+            padding: 12px;
+            background-color: #000;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .auth-form button[type="submit"]:hover {
+            background-color: #222;
+        }
+        
+        .modal-switch-text {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+            color: #777;
+        }
+
+        .modal-switch-text a {
+            color: var(--primary-color);
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        
+        /* --- Chatbot Toggle Button (FAB) --- */
+        .chat-toggle {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            background-color: #222; /* Matches the dark text/icons of your site */
+            color: #fff;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+            z-index: 1000;
+        }
+
+        .chat-toggle:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Chat Window */
+        .chat-window {
+            position: fixed;
+            bottom: 100px;
+            right: 30px;
+            width: 350px;
+            max-width: 90vw;
+            height: 480px;
+            background-color: #fff;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 999;
+            
+            /* Hidden state */
+            opacity: 0;
+            transform: translateY(20px);
+            pointer-events: none;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .chat-window.open {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        /* Chat Header */
+        .chat-header {
+            background-color: #f7f7f7;
+            border-bottom: 1px solid #e0e0e0;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-header h4 {
+            font-weight: 700;
+            color: #333;
+        }
+
+        .chat-header .chat-close {
+            font-size: 24px;
+            color: #888;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .chat-header .chat-close:hover {
+            color: #333;
+        }
+
+        /* Chat Body (Messages) */
+        .chat-body {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .chat-message {
+            display: flex;
+            max-width: 90%;
+        }
+
+        .chat-message.user {
+            justify-content: flex-end;
+            align-self: flex-end;
+        }
+
+        .chat-message.bot {
+            justify-content: flex-start;
+            align-self: flex-start;
+        }
+
+        .chat-message .bubble {
+            padding: 10px 15px;
+            border-radius: 18px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .chat-message.user .bubble {
+            background-color: #333;
+            color: #fff;
+            border-bottom-right-radius: 5px;
+        }
+
+        .chat-message.bot .bubble {
+            background-color: #f1f1f1;
+            color: #333;
+            border-bottom-left-radius: 5px;
+        }
+
+        /* Chat Footer (Input) */
+        .chat-footer {
+            padding: 15px 20px;
+            border-top: 1px solid #e0e0e0;
+            background-color: #f7f7f7;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chat-footer input {
+            flex-grow: 1;
+            border: 1px solid #ccc;
+            border-radius: 20px;
+            padding: 10px 15px;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .chat-footer input:focus {
+            border-color: #555;
+        }
+
+        .chat-footer .chat-send {
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: #333;
+            cursor: pointer;
+            transition: color 0.2s;
+            padding: 5px; /* Easier to click */
+        }
+
+        .chat-footer .chat-send:hover {
+            color: #000;
+        }
+
+    </style>
+</head>
+<body>
+    <section class=" top-txt ">
+        <div class="head container ">
+            <div class="head-txt ">
+                <p>Free shipping, 30-day return or refund guarantee.</p>
+            </div>
+            <div class="sing_in_up" id="auth-links">
+                <a href="#" id="signin-link">SIGN IN</a>
+                <a href="#" id="signup-link">SIGN UP</a>
+            </div>
+            </div>
+    </section>
+    <nav class="navbar">
+        <div class="navbar-container">
+            <input type="checkbox" name="" id="checkbox">
+            <div class="hamburger-lines">
+                <span class="line line1"></span>
+                <span class="line line2"></span>
+                <span class="line line3"></span>
+            </div>
+            <ul class="menu-items">
+                <li><a href="#home">Home</a></li>
+                <li><a href="#sellers">Shop</a></li>
+                <li><a href="#news">Blog</a></li>
+                <li><a href="#contact">Contact</a></li>
+            </ul>
+            <div class="logo">
+                <img src="https://i.postimg.cc/TP6JjSTt/logo.webp" alt="">
+            </div>
+        </div>
+    </nav>
+    <section id="home">
+        <div class="home_page ">
+            <div class="home_img ">
+                <img src="https://i.postimg.cc/t403yfn9/home2.jpg" alt="img ">
+            </div>
+            <div class="home_txt ">
+                <p class="collectio ">SUMMER COLLECTION</p>
+                <h2>FALL - WINTER<br>Collection 2025</h2>
+                <div class="home_label ">
+                    <p>A specialist label creating luxury essentials. Ethically crafted<br>with an unwavering commitment to exceptional quality.</p>
+                </div>
+                <button><a href="#sellers">SHOP NOW</a><i class='bx bx-right-arrow-alt'></i></button>
+                <div class="home_social_icons">
+                    <a href="#"><i class='bx bxl-facebook'></i></a>
+                    <a href="#"><i class='bx bxl-twitter'></i></a>
+                    <a href="#"><i class='bx bxl-pinterest'></i></a>
+                    <a href="#"><i class='bx bxl-instagram'></i></a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="collection">
+        <div class="collections container">
+            <div class="content">
+                <img src="https://i.postimg.cc/Xqmwr12c/clothing.webp" alt="img" />
+                <div class="img-content">
+                    <p>Clothing Collections</p>
+                    <button><a href="#sellers">SHOP NOW</a></button>
+                </div>
+            </div>
+            <div class="content2">
+                <img src="https://i.postimg.cc/8CmBZH5N/shoes.webp" alt="img" />
+                <div class="img-content2">
+                    <p>Shoes Spring</p>
+                    <button><a href="#sellers">SHOP NOW</a></button>
+                </div>
+            </div>
+            <div class="content3">
+                <img src="https://i.postimg.cc/MHv7KJYp/access.webp" alt="img" />
+                <div class="img-content3">
+                    <p>Accessories</p>
+                    <button><a href="#sellers">SHOP NOW</a></button>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section id="sellers">
+        <div class="seller container">
+            <h2>Top Sales</h2>
+            <div class="best-seller">
+                <div class="best-p1">
+                    <img src="https://i.postimg.cc/8CmBZH5N/shoes.webp" alt="img">
+                    <div class="best-p1-txt">
+                        <div class="name-of-p">
+                            <p>PS England Shoes</p>
+                        </div>
+                        <div class="rating">
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bx-star'></i>
+                            <i class='bx bx-star'></i>
+                        </div>
+                        <div class="price">
+                            ₹3,090
+                            <div class="colors">
+                                <i class='bx bxs-circle red'></i>
+                                <i class='bx bxs-circle blue'></i>
+                                <i class='bx bxs-circle white'></i>
+                            </div>
+                        </div>
+                        <div class="buy-now">
+                            <button><a href="https://codepen.io/sanketbodke/full/mdprZOq">Buy  Now</a></button>
+                        </div>
+                        </div>
+                </div>
+                <div class="best-p1">
+                    <img src="https://i.postimg.cc/76X9ZV8m/Screenshot_from_2022-06-03_18-45-12.png" alt="img">
+                    <div class="best-p1-txt">
+                        <div class="name-of-p">
+                            <p>PS England Jacket</p>
+                        </div>
+                        <div class="rating">
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bx-star'></i>
+                            <i class='bx bx-star'></i>
+                            <i class='bx bx-star'></i>
+                        </div>
+                        <div class="price">
+                            ₹1,430
+                            <div class="colors">
+                                <i class='bx bxs-circle green'></i>
+                                <i class='bx bxs-circle grey'></i>
+                                <i class='bx bxs-circle brown'></i>
+                            </div>
+                        </div>
+                        <div class="buy-now">
+                            <button><a href="https://codepen.io/sanketbodke/full/mdprZOq">Buy  Now</a></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="best-p1">
+                    <img src="https://i.postimg.cc/j2FhzSjf/bs2.png" alt="img">
+                    <div class="best-p1-txt">
+                        <div class="name-of-p">
+                            <p>PS England Shirt</p>
+                        </div>
+                        <div class="rating">
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bx-star'></i>
+                        </div>
+                        <div class="price">
+                           ₹2,260
+                            <div class="colors">
+                                <i class='bx bxs-circle brown'></i>
+                                <i class='bx bxs-circle green'></i>
+                                <i class='bx bxs-circle blue'></i>
+                            </div>
+                        </div>
+                        <div class="buy-now">
+                            <button><a href="https://codepen.io/sanketbodke/full/mdprZOq">Buy  Now</a></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="best-p1">
+                    <img src="https://i.postimg.cc/QtjSDzPF/bs3.png" alt="img">
+                    <div class="best-p1-txt">
+                        <div class="name-of-p">
+                            <p>PS England Shoes</p>
+                        </div>
+                        <div class="rating">
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                        </div>
+                        <div class="price">
+                            ₹3,625
+                            <div class="colors">
+                                <i class='bx bxs-circle red'></i>
+                                <i class='bx bxs-circle grey'></i>
+                                <i class='bx bxs-circle blue'></i>
+                            </div>
+                        </div>
+                        <div class="buy-now">
+                            <button><a href="https://codepen.io/sanketbodke/full/mdprZOq">Buy  Now</a></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="seller container">
+            <h2>New Arrivals</h2>
+            <div class="best-seller">
+                <div class="best-p1">
+                    <img src="https://i.postimg.cc/fbnB2yfj/na1.png" alt="img">
+                    <div class="best-p1-txt">
+                        <div class="name-of-p">
+                            <p>PS England T-Shirt</p>
+                        </div>
+                        <div class="rating">
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                        </div>
+                        <div class="price">
+                            ₹849
+                            <div class="colors">
+                                <i class='bx bxs-circle blank'></i>
+                                <i class='bx bxs-circle blue'></i>
+                                <i class='bx bxs-circle brown'></i>
+                            </div>
+                        </div>
+                        <div class="buy-now">
+                            <button><a href="https://codepen.io/sanketbodke/full/mdprZOq">Buy  Now</a></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="best-p1">
+                    <img src="https://i.postimg.cc/zD02zJq8/na2.png" alt="img">
+                    <div class="best-p1-txt">
+                        <div class="name-of-p">
+                            <p>PS England Bag</p>
+                        </div>
+                        <div class="rating">
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bx-star'></i>
+                            <i class='bx bx-star'></i>
+                            <i class='bx bx-star'></i>
+                            <i class='bx bx-star'></i>
+                        </div>
+                        <div class="price">
+                            ₹770
+                            <div class="colors">
+                                <i class='bx bxs-circle brown'></i>
+                                <i class='bx bxs-circle red'></i>
+                                <i class='bx bxs-circle green'></i>
+                            </div>
+                        </div>
+                        <div class="buy-now">
+                            <button><a href="https://codepen.io/sanketbodke/full/mdprZOq">Buy  Now</a></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="best-p1">
+                    <img src="https://i.postimg.cc/Dfj5VBcz/sunglasses1.jpg" alt="img">
+                    <div class="best-p1-txt">
+                        <div class="name-of-p">
+                            <p>PS England Sunglass</p>
+                        </div>
+                        <div class="rating">
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                        </div>
+                        <div class="price">
+                           ₹518
+                            <div class="colors">
+                                <i class='bx bxs-circle grey'></i>
+                                <i class='bx bxs-circle blank'></i>
+                                <i class='bx bxs-circle blank'></i>
+                            </div>
+                        </div>
+                        <div class="buy-now">
+                            <button><a href="https://codepen.io/sanketbodke/full/mdprZOq">Buy  Now</a></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="best-p1">
+                    <img src="https://i.postimg.cc/FszW12Kc/na4.png" alt="img">
+                    <div class="best-p1-txt">
+                        <div class="name-of-p">
+                            <p>PS England Shoes</p>
+                        </div>
+                        <div class="rating">
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                        </div>
+                        <div class="price">
+                            ₹3,625
+                            <div class="colors">
+                                <i class='bx bxs-circle grey'></i>
+                                <i class='bx bxs-circle red'></i>
+                                <i class='bx bxs-circle blue'></i>
+                            </div>
+                        </div>
+                        <div class="buy-now">
+                            <button><a href="https://codepen.io/sanketbodke/full/mdprZOq">Buy  Now</a></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="seller container">
+            <h2>Hot Sales</h2>
+            <div class="best-seller">
+                <div class="best-p1">
+                    <img src="https://i.postimg.cc/jS7pSQLf/na4.png" alt="img">
+                    <div class="best-p1-txt">
+                        <div class="name-of-p">
+                            <p>PS England Shoes</p>
+                        </div>
+                        <div class="rating">
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                        </div>
+                        <div class="price">
+                            ₹3,090
+                            <div class="colors">
+                                <i class='bx bxs-circle grey'></i>
+                                <i class='bx bxs-circle black'></i>
+                                <i class='bx bxs-circle blue'></i>
+                            </div>
+                        </div>
+                        <div class="buy-now">
+                            <button><a href="https://codepen.io/sanketbodke/full/mdprZOq">Buy  Now</a></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="best-p1">
+                    <img src="https://i.postimg.cc/fbnB2yfj/na1.png" alt="img">
+                    <div class="best-p1-txt">
+                        <div class="name-of-p">
+                            <p>PS England T-Shirt</p>
+                        </div>
+                        <div class="rating">
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                        </div>
+                        <div class="price">
+                           ₹849
+                            <div class="colors">
+                                <i class='bx bxs-circle blank'></i>
+                                <i class='bx bxs-circle blue'></i>
+                                <i class='bx bxs-circle brown'></i>
+                            </div>
+                        </div>
+                        <div class="buy-now">
+                            <button><a href="https://codepen.io/sanketbodke/full/mdprZOq">Buy  Now</a></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="best-p1">
+                    <img src="https://i.postimg.cc/RhVP7YQk/hs1.png" alt="img">
+                    <div class="best-p1-txt">
+                        <div class="name-of-p">
+                            <p>PS England T-Shirt</p>
+                        </div>
+                        <div class="rating">
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bxs-star'></i>
+                        </div>
+                        <div class="price">
+                            ₹1,264
+                            <div class="colors">
+                                <i class='bx bxs-circle blank'></i>
+                                <i class='bx bxs-circle red'></i>
+                                <i class='bx bxs-circle blue'></i>
+                            </div>
+                        </div>
+                        <div class="buy-now">
+                            <button><a href="https://codepen.io/sanketbodke/full/mdprZOq">Buy  Now</a></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="best-p1">
+                    <img src="https://i.postimg.cc/zD02zJq8/na2.png" alt="img">
+                    <div class="best-p1-txt">
+                        <div class="name-of-p">
+                            <p>PS England Bag</p>
+                        </div>
+                        <div class="rating">
+                            <i class='bx bxs-star'></i>
+                            <i class='bx bx-star'></i>
+                            <i class='bx bx-star'></i>
+                            <i class='bx bx-star'></i>
+                            <i class='bx bx-star'></i>
+                        </div>
+                        <div class="price">
+                            ₹770
+                            <div class="colors">
+                                <i class='bx bxs-circle blank'></i>
+                                <i class='bx bxs-circle grey'></i>
+                                <i class='bx bxs-circle brown'></i>
+                            </div>
+                        </div>
+                        <div class="buy-now">
+                            <button><a href="https://codepen.io/sanketbodke/full/mdprZOq">Buy  Now</a></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section id="news">
+        <div class="news-heading">
+            <p>LATEST NEWS</p>
+            <h2>Fashion New Trends</h2>
+        </div>
+        <div class="l-news container">
+            <div class="l-news1">
+                <div class="news1-img">
+                    <img src="https://i.postimg.cc/2y6wbZCm/news1.jpg" alt="img">
+                </div>
+                <div class="news1-conte">
+                    <div class="date-news1">
+                        <p><i class='bx bxs-calendar'></i> 12 February 2022</p>
+                        <h4>What Curling Irons Are The Best Ones</h4>
+                        <a href="https://www.vogue.com/article/best-curling-irons" target="_blank">read more</a>
+                    </div>
+                </div>
+            </div>
+            <div class="l-news2">
+                <div class="news2-img">
+                    <img src="https://i.postimg.cc/9MXPK7RT/news2.jpg" alt="img">
+                </div>
+                <div class="news2-conte">
+                    <div class="date-news2">
+                        <p><i class='bx bxs-calendar'></i> 17 February 2022</p>
+                        <h4>The Health Benefits Of Sunglasses</h4>
+                        <a href="https://www.rivieraopticare.com/blog/314864-the-health-benefits-of-wearing-sunglasses_2/" target="_blank">read more</a>
+                    </div>
+                </div>
+            </div>
+            <div class="l-news3">
+                <div class="news3-img">
+                    <img src="https://i.postimg.cc/x1KKdRLM/news3.jpg" alt="img">
+                </div>
+                <div class="news3-conte">
+                    <div class="date-news3">
+                        <p><i class='bx bxs-calendar'></i> 26 February 202</p>
+                        <h4>Eternity Bands Do Last Forever</h4>
+                        <a href="https://www.briangavindiamonds.com/news/eternity-bands-symbolize-love-that-lasts-forever/" target="_blank">read more</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section class="contact" id="contact">
+    <div class="contact-content">
+        <div class="contact-text">
+            <h2>Contact Us</h2>
+            <p>
+                Have any questions, feedback, or business inquiries?  
+                Reach out to our team — we’ll be glad to connect with you.
+            </p>
+        </div>
+
+        <div class="contact-details">
+
+            <div class="contact-box">
+                <h3>India HQ</h3>
+                <p>Near Metro Station, Laxmi Nagar, Delhi, India<br>+91 98765-43210</p>
+            </div>
+
+            <iframe 
+                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3502.109861014589!2d77.27809247550325!3d28.636690083827106!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x390cfd6a52a61a7f%3A0xd2f9461fcd5a44a1!2sLaxmi%20Nagar%2C%20New%20Delhi%2C%20Delhi%20110092!5e0!3m2!1sen!2sin!4v1731518000000!5m2!1sen!2sin" 
+                width="600" 
+                height="450" 
+                style="border:0;" 
+                allowfullscreen="" 
+                loading="lazy" 
+                referrerpolicy="no-referrer-when-downgrade">
+            </iframe>
+
+            <div class="contact-box">
+                <h3>India Branch</h3>
+                <p>HW95+C9C, Lorem ipsum dolor sit.<br>411014</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+    <footer>
+        <div class="footer-container container">
+            <div class="content_1">
+                <img src="https://i.postimg.cc/htGyQ4JB/footer-logo.png" alt="logo">
+                <p>The customer is at the heart of our<br>unique business model, which includes<br>design.</p>
+                <img src="https://i.postimg.cc/Nj9dgJ98/cards.png" alt="cards">
+            </div>
+            <div class="content_2">
+                <h4>SHOPPING</h4>
+                <a href="#sellers">Clothing Store</a>
+                <a href="#sellers">Trending Shoes</a>
+                <a href="#sellers">Accessories</a>
+                <a href="#sellers">Sale</a>
+            </div>
+            <div class="content_3">
+                <h4>SHOPPING</h4>
+                <a href="./contact.html">Contact Us</a>
+                <a href="https://payment-method-sb.netlify.app/" target="_blank">Payment Method</a>
+                <a href="https://delivery-status-sb.netlify.app/" target="_blank">Delivery</a>
+                <a href="https://codepen.io/sandeshbodake/full/Jexxrv" target="_blank">Return and Exchange</a>
+            </div>
+            <div class="content_4">
+                <h4>NEWLETTER</h4>
+                <p>Be the first to know about new<br>arrivals, look books, sales & promos!</p>
+                <div class="f-mail">
+                    <input type="email" placeholder="Your Email">
+                    <i class='bx bx-envelope'></i>
+                </div>
+                <hr>
+            </div>
+        </div>
+        <div class="f-design">
+            <div class="f-design-txt container">
+                <p>Design and Code with Love by Nikhil Kumar, Harshit Rawat, Krish Arora</p>
+            </div>
+        </div>
+    </footer>
+    
+    <div class="modal-overlay" id="signin-modal-overlay">
+        <div class="auth-modal" id="signin-modal">
+            <i class='bx bx-x close-btn' id="signin-close-btn"></i>
+            <h3>Sign In</h3>
+            <form class="auth-form" id="signin-form">
+                <label for="signin-username">Username</label>
+                <input type="text" id="signin-username" required>
+                
+                <label for="signin-password">Password</label>
+                <input type="password" id="signin-password" required>
+                
+                <button type="submit">LOGIN</button>
+            </form>
+            <p class="modal-switch-text">
+                Don't have an account? 
+                <a id="switch-to-signup">Sign Up</a>
+            </p>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="signup-modal-overlay">
+        <div class="auth-modal" id="signup-modal">
+            <i class='bx bx-x close-btn' id="signup-close-btn"></i>
+            <h3>Sign Up</h3>
+            <form class="auth-form" id="signup-form">
+                <label for="signup-username">Username</label>
+                <input type="text" id="signup-username" required>
+                
+                <label for="signup-password">Password</label>
+                <input type="password" id="signup-password" required>
+
+                <label for="signup-confirm-password">Confirm Password</label>
+                <input type="password" id="signup-confirm-password" required>
+                
+                <button type="submit">REGISTER</button>
+            </form>
+            <p class="modal-switch-text">
+                Already have an account? 
+                <a id="switch-to-signin">Sign In</a>
+            </p>
+        </div>
+    </div>
+    <div class="chat-toggle" id="chat-toggle">
+        <i class='bx bx-message-rounded-dots'></i>
+    </div>
+
+    <div class="chat-window" id="chat-window">
+        <div class="chat-header">
+            <h4>How can we help?</h4>
+            <i class='bx bx-x chat-close' id="chat-close"></i>
+        </div>
+
+        <div class="chat-body" id="chat-body">
+            <div class="chat-message bot">
+                <div class="bubble">
+                    Hi there! 👋 I'm your customer assistant. I can help with Products 🛍️, Policies 📜, or Store Info 📍. Which topic interests you?
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-footer">
+            <input type="text" id="chat-input" placeholder="Type your message...">
+            <button class="chat-send" id="chat-send">
+                <i class='bx bxs-send'></i>
+            </button>
+        </div>
+    </div>
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- DOM Elements ---
+        const toggleButton = document.getElementById('chat-toggle');
+        const closeButton = document.getElementById('chat-close');
+        const chatWindow = document.getElementById('chat-window');
+        const sendButton = document.getElementById('chat-send');
+        const chatInput = document.getElementById('chat-input');
+        const chatBody = document.getElementById('chat-body');
+
+        // --- Auth Elements (Existing Logic) ---
+        const signInLink = document.getElementById('signin-link');
+        const signUpLink = document.getElementById('signup-link');
+        const authLinksContainer = document.getElementById('auth-links');
+        const signInOverlay = document.getElementById('signin-modal-overlay');
+        const signUpOverlay = document.getElementById('signup-modal-overlay');
+        const signInCloseBtn = document.getElementById('signin-close-btn');
+        const signUpCloseBtn = document.getElementById('signup-close-btn');
+        const switchToSignupLink = document.getElementById('switch-to-signup');
+        const switchToSigninLink = document.getElementById('switch-to-signin');
+        const signInForm = document.getElementById('signin-form');
+        const signUpForm = document.getElementById('signup-form');
+
+        // --- State ---
+        let registeredUser = localStorage.getItem('registeredUser') ? JSON.parse(localStorage.getItem('registeredUser')) : null;
+        let loggedInUser = localStorage.getItem('loggedInUser') || null;
+
+        // --- Auth Functions ---
+        function openModal(modalOverlay) {
+            signInOverlay.classList.remove('active');
+            signUpOverlay.classList.remove('active');
+            modalOverlay.classList.add('active');
+        }
+        function closeModal(modalOverlay) {
+            modalOverlay.classList.remove('active');
+            if (modalOverlay.id === 'signin-modal-overlay') signInForm.reset();
+            if (modalOverlay.id === 'signup-modal-overlay') signUpForm.reset();
+        }
+        function updateHeaderUI() {
+            authLinksContainer.innerHTML = '';
+            if (loggedInUser) {
+                authLinksContainer.innerHTML = `
+                    <p style="color: rgba(255, 255, 255, 0.945); margin-right: 15px;">Welcome, ${loggedInUser}!</p>
+                    <a href="#" id="logout-link" style="color: var(--primary-color);">LOGOUT</a>
+                `;
+                document.getElementById('logout-link').addEventListener('click', handleLogout);
+            } else {
+                authLinksContainer.innerHTML = `
+                    <a href="#" id="signin-link">SIGN IN</a>
+                    <a href="#" id="signup-link">SIGN UP</a>
+                `;
+                document.getElementById('signin-link').addEventListener('click', (e) => { e.preventDefault(); openModal(signInOverlay); });
+                document.getElementById('signup-link').addEventListener('click', (e) => { e.preventDefault(); openModal(signUpOverlay); });
+            }
+        }
+        function handleSignup(e) {
+            e.preventDefault();
+            const username = document.getElementById('signup-username').value.trim();
+            const password = document.getElementById('signup-password').value.trim();
+            const confirmPassword = document.getElementById('signup-confirm-password').value.trim();
+            if (!username || !password || !confirmPassword) return alert("All fields required.");
+            if (password !== confirmPassword) return alert("Passwords do not match.");
+            if (registeredUser && registeredUser.username === username) return alert("User exists.");
+            registeredUser = { username, password };
+            localStorage.setItem('registeredUser', JSON.stringify(registeredUser));
+            alert("Registration successful!");
+            closeModal(signUpOverlay);
+            openModal(signInOverlay);
+        }
+        function handleSignin(e) {
+            e.preventDefault();
+            const username = document.getElementById('signin-username').value.trim();
+            const password = document.getElementById('signin-password').value.trim();
+            if (!registeredUser) return alert("Please sign up first.");
+            if (username === registeredUser.username && password === registeredUser.password) {
+                loggedInUser = username;
+                localStorage.setItem('loggedInUser', loggedInUser);
+                alert(`Welcome back, ${loggedInUser}!`);
+                closeModal(signInOverlay);
+                updateHeaderUI();
+            } else {
+                alert("Invalid credentials.");
+            }
+        }
+        function handleLogout(e) {
+            e.preventDefault();
+            loggedInUser = null;
+            localStorage.removeItem('loggedInUser');
+            alert("Logged out.");
+            updateHeaderUI();
+        }
+
+        // --- Init Auth ---
+        updateHeaderUI();
+        if (signInLink) signInLink.addEventListener('click', (e) => { e.preventDefault(); openModal(signInOverlay); });
+        if (signUpLink) signUpLink.addEventListener('click', (e) => { e.preventDefault(); openModal(signUpOverlay); });
+        signInCloseBtn.addEventListener('click', () => closeModal(signInOverlay));
+        signUpCloseBtn.addEventListener('click', () => closeModal(signUpOverlay));
+        switchToSignupLink.addEventListener('click', (e) => { e.preventDefault(); closeModal(signInOverlay); openModal(signUpOverlay); });
+        switchToSigninLink.addEventListener('click', (e) => { e.preventDefault(); closeModal(signUpOverlay); openModal(signInOverlay); });
+        signInForm.addEventListener('submit', handleSignin);
+        signUpForm.addEventListener('submit', handleSignup);
+
+
+        // ============================================================
+        //  ADVANCED CHATBOT LOGIC (With Options)
+        // ============================================================
+
+        // ============================================================
+        //  ADVANCED CHATBOT LOGIC (TRAINED VERSION)
+        // ============================================================
+
+        const knowledgeBase = {
+            // --- GREETINGS & SOCIAL ---
+            "greeting": {
+                "keywords": ["hello", "hi", "hey", "morning", "evening", "afternoon", "yo", "greetings", "start", "menu", "hola"],
+                "answer": "Hello! 👋 Welcome to PS England. I can help with Shopping, Tracking, or Returns. What's on your mind?",
+                "options": ["Shop Now 🛍️", "Track Order 🚚", "Help ❓"],
+                "action": null
+            },
+            "how_are_you": {
+                "keywords": ["how are you", "how is it going", "how you doing", "what's up", "whats up"],
+                "answer": "I'm just a bot, but I'm feeling great! 🤖 Ready to help you find some cool clothes. How can I help?",
+                "options": ["Show me Shoes", "Show me Jackets"],
+                "action": null
+            },
+            "identity": {
+                "keywords": ["who are you", "what are you", "your name", "are you a bot", "human", "real person"],
+                "answer": "I'm the PS England Virtual Assistant! 🤖 I'm here to help you navigate our store and answer questions 24/7.",
+                "options": ["Shop Collections", "Contact Human"],
+                "action": null
+            },
+            "thanks": {
+                "keywords": ["thank", "thanks", "thx", "appreciate", "cool", "great", "awesome", "good job"],
+                "answer": "You're very welcome! Happy Shopping! 🛍️",
+                "options": ["Back to Menu"],
+                "action": null
+            },
+            "bye": {
+                "keywords": ["bye", "goodbye", "see ya", "later", "exit", "quit"],
+                "answer": "Goodbye! Come back soon! 👋",
+                "options": [],
+                "action": null
+            },
+
+            // --- SHOPPING INTENT ---
+            "shop_general": {
+                "keywords": ["shop", "buy", "store", "collection", "browse", "looking for", "want to buy", "purchase", "clothes", "items"],
+                "answer": "We have an amazing collection! What are you looking for specifically?",
+                "options": ["Jackets 🧥", "Shoes 👟", "T-Shirts 👕", "Accessories 🕶️"],
+                "action": "sellers"
+            },
+            "jacket": {
+                "keywords": ["jacket", "coat", "winter", "blazer", "warm", "hoodie", "outerwear"],
+                "answer": "Our *Jackets* are perfect for the season! 🧥 The 'PS England Jacket' is a best-seller at ₹1,430.",
+                "options": ["View Jackets", "Check Sizes"],
+                "action": "sellers"
+            },
+            "shoes": {
+                "keywords": ["shoe", "sneaker", "boot", "footwear", "runners", "trainers", "kicks", "sandals"],
+                "answer": "Step up your game! 👟 Our Shoes start at ₹3,090. Comfortable and stylish.",
+                "options": ["View Shoes", "Size Guide"],
+                "action": "sellers"
+            },
+            "tshirt": {
+                "keywords": ["shirt", "tee", "top", "polo", "clothing", "wear"],
+                "answer": "Our T-Shirts are made from 100% cotton. 👕 Starting at just ₹849!",
+                "options": ["View T-Shirts"],
+                "action": "sellers"
+            },
+            "accessories": {
+                "keywords": ["glasses", "sunglass", "bag", "wallet", "belt", "accessory", "accessories"],
+                "answer": "Don't forget the details! 🕶️ Check out our bags and sunglasses.",
+                "options": ["View Accessories"],
+                "action": "sellers"
+            },
+            "price_inquiry": {
+                "keywords": ["price", "cost", "how much", "expensive", "cheap", "sale", "discount", "offer"],
+                "answer": "We have items ranging from ₹500 to ₹4000. Check out our *Hot Sales* section for the best deals! 💸",
+                "options": ["Go to Sales"],
+                "action": "sellers"
+            },
+
+            // --- POLICIES & SERVICE ---
+            "return_policy": {
+                "keywords": ["return", "refund", "exchange", "warranty", "broken", "didn't fit", "change", "back"],
+                "answer": "We offer a *30-day return policy*. ✅ If the item is unworn, you can return it easily.",
+                "options": ["Contact Support"],
+                "action": null
+            },
+            "shipping": {
+                "keywords": ["ship", "delivery", "arrive", "long", "time", "when", "reach", "courier"],
+                "answer": "Shipping is FREE across India! 🇮🇳 Standard delivery takes 5-7 business days.",
+                "options": ["Track Order", "Shop Now"],
+                "action": "sellers"
+            },
+            "contact": {
+                "keywords": ["call", "phone", "email", "contact", "support", "human", "talk", "speak", "representative", "customer care"],
+                "answer": "You can call us at *+91 98765-43210* or visit our HQ in Delhi. 📍",
+                "options": ["See Map", "Email Us"],
+                "action": "contact"
+            },
+            "location": {
+                "keywords": ["location", "where", "address", "store", "shop address", "visit", "map"],
+                "answer": "We are located at *Laxmi Nagar, Delhi*. Come visit us!",
+                "options": ["View on Map"],
+                "action": "contact"
+            }
+        };
+
+        // --- Main Function to Display Messages & Buttons ---
+        function displayMessage(text, sender, options = []) {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('chat-message', sender);
+
+            const bubbleDiv = document.createElement('div');
+            bubbleDiv.classList.add('bubble');
+            bubbleDiv.innerHTML = text;
+
+            messageDiv.appendChild(bubbleDiv);
+            chatBody.appendChild(messageDiv);
+
+            // If there are options and it's a bot message, render buttons
+            if (sender === 'bot' && options.length > 0) {
+                const optionsDiv = document.createElement('div');
+                optionsDiv.classList.add('chat-options');
+
+                options.forEach(optionText => {
+                    const btn = document.createElement('button');
+                    btn.classList.add('chat-option-btn');
+                    btn.innerText = optionText;
+                    
+                    // Handle Button Click
+                    btn.onclick = () => {
+                        handleSendMessage(optionText); // Treat click as sending a message
+                    };
+                    
+                    optionsDiv.appendChild(btn);
+                });
+
+                chatBody.appendChild(optionsDiv);
+            }
+
+            // Scroll to bottom
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+
+        // --- Logic to Find Best Answer ---
+        function getBotResponse(userMessage) {
+            // Clean input: lowercase, remove special chars (except question marks/spaces)
+            const cleanInput = userMessage.toLowerCase(); 
+
+            // 1. Order ID Check (Regex for 4 digits)
+            const orderMatch = cleanInput.match(/\b\d{4}\b/);
+            if (orderMatch) {
+                displayMessage(`Checking Order #${orderMatch[0]}... 🔎 <br>Status: Out for Delivery 🚚 <br>Expected: Tomorrow`, 'bot', ["Shop More", "Support"]);
+                return;
+            }
+
+            // 2. Scoring System
+            let bestMatch = null;
+            let highestScore = 0;
+            let responseOptions = [];
+            let actionToPerform = null;
+
+            // Loop through all topics in knowledgeBase
+            for (const key in knowledgeBase) {
+                const category = knowledgeBase[key];
+                let currentScore = 0;
+
+                // Check every keyword in that category
+                category.keywords.forEach(word => {
+                    // We check if the user's message INCLUDES the keyword
+                    if (cleanInput.includes(word)) {
+                        currentScore++;
+                        
+                        // Bonus points for exact matches or longer words (prevents "is" matching "island")
+                        if(cleanInput === word) currentScore += 2;
+                    }
+                });
+
+                // Keep track of the best match found so far
+                if (currentScore > highestScore) {
+                    highestScore = currentScore;
+                    bestMatch = category.answer;
+                    responseOptions = category.options;
+                    actionToPerform = category.action;
+                }
+            }
+
+            // 3. Send Response
+            if (highestScore > 0) {
+                displayMessage(bestMatch, 'bot', responseOptions);
+                
+                // Scroll Page if needed
+                if (actionToPerform) {
+                    const section = document.getElementById(actionToPerform);
+                    if (section) {
+                        setTimeout(() => section.scrollIntoView({ behavior: 'smooth' }), 800);
+                    }
+                }
+            } else {
+                // 4. Fallback (If no keywords matched)
+                displayMessage(
+                    "I'm not sure I understand. 🤔 Here are some things I can help with:", 
+                    'bot', 
+                    ["Shop Collections 🛍️", "Track Order 🚚", "Return Policy 📜", "Contact Us 📞"] 
+                );
+            }
+        }
+
+        // --- Handle User Input ---
+        function handleSendMessage(text = null) {
+            const messageText = text || chatInput.value.trim();
+            if (!messageText) return;
+
+            // 1. User Message
+            displayMessage(messageText, 'user');
+            chatInput.value = '';
+
+            // 2. Bot Response Delay (Simulate thinking)
+            setTimeout(() => {
+                getBotResponse(messageText);
+            }, 600);
+        }
+
+        // --- Chat Event Listeners ---
+        toggleButton.addEventListener('click', () => {
+            chatWindow.classList.toggle('open');
+        });
+
+        closeButton.addEventListener('click', () => chatWindow.classList.remove('open'));
+        
+        sendButton.addEventListener('click', () => handleSendMessage());
+        
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleSendMessage();
+        });
+    });
+</script>
+
+</body>
+
+</html>
